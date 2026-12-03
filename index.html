@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The Meridian Hotel Miami Beach — Offered by Hodges Ward Elliott</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Poppins:wght@300;400;500;600;700&family=Abril+Fatface&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+<style>
+  /* =====================================================================
+     Palette — taken from reservameridian.com
+     terracota #A9542F · terracota-hover #8E4425 · terracota-claro #D98B63
+     café #2B2118 · café-2 #3A2E23 · creme #F1EADF · areia #E5D9C6
+     linha #D6C8B4 · texto-2 #5A4A3C · bege-claro #FAF9F5
+     ===================================================================== */
+  :root{
+    --primary:#A9542F;    --primary-rgb:169,84,47;
+    --primary-dk:#8E4425; --primary-deep:#2B2118; --primary-deep-rgb:43,33,24;
+    --accent:#D98B63;     --accent-rgb:217,139,99;
+    --sand:#E5D9C6;       --sand-lt:#F1EADF;
+    --white:#FAF9F5;
+    --text:#5A4A3C;
+    --line:#D6C8B4;
+    --divider:rgba(90,74,60,.16);
+    --font-cormorant:"Cormorant Garamond",Georgia,serif;
+    --font-body:"Poppins",system-ui,sans-serif;
+    --pad:clamp(24px,7vw,100px);
+
+    --nav-accent:#A9542F;
+    --nav-accent-soft:rgba(169,84,47,.9);
+    --nav-accent-hover:#8E4425;
+    --nav-glass:rgba(43,33,24,.42);
+    --nav-menu-glass:rgba(43,33,24,.86);
+    --nav-height:74px;
+    --nav-logo-height:38px;
+    --nav-font:"Poppins",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  p{margin:0}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--white);color:var(--text);
+       font-family:var(--font-body);font-weight:300;line-height:1.6;
+       -webkit-font-smoothing:antialiased;overflow-x:hidden}
+  img{max-width:100%;display:block;-webkit-user-drag:none;user-select:none}
+  a{color:inherit}
+
+  /* ---------- NAV (glass; inline links at top → hamburger on scroll) ---------- */
+  .nav{position:fixed;inset:0 0 auto 0;z-index:100;height:var(--nav-height);display:flex;align-items:center;
+       justify-content:space-between;padding:0 clamp(20px,5vw,72px);
+       background:var(--nav-glass);backdrop-filter:blur(18px) saturate(130%);
+       -webkit-backdrop-filter:blur(18px) saturate(130%);
+       border-bottom:1px solid rgba(255,255,255,.12);
+       transition:background .35s,height .35s}
+  .nav-logo{display:inline-flex;align-items:center}
+  .nav .logo{height:var(--nav-logo-height);width:auto;opacity:.5;transition:opacity .3s}
+  .nav-logo:hover .logo{opacity:1}
+  .nav-links{display:flex;gap:clamp(14px,2.1vw,32px);align-items:center}
+  .nav-links a{font-size:clamp(9px,1vw,11px);letter-spacing:.2em;text-transform:uppercase;
+               color:rgba(255,255,255,.82);transition:color .2s;white-space:nowrap;
+               text-decoration:none;font-family:var(--nav-font)}
+  .nav-links a:hover{color:#fff}
+  .nav-links a.navcta{padding:10px 18px;border:1px solid var(--nav-accent);color:#fff;background:var(--nav-accent-soft)}
+  .nav-links a.navcta:hover{background:var(--nav-accent);color:#fff}
+  .nav-toggle{display:none;flex-direction:column;justify-content:center;gap:5px;
+              width:36px;height:36px;padding:0;background:transparent;border:0;cursor:pointer;z-index:2}
+  .nav-toggle span{display:block;width:26px;height:2px;border-radius:2px;background:#fff;
+                   transition:transform .3s ease,opacity .25s ease;transform-origin:center}
+  .nav-toggle.open span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .nav-toggle.open span:nth-child(2){opacity:0}
+  .nav-toggle.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  .nav-menu{position:absolute;top:100%;right:clamp(16px,5vw,64px);margin-top:12px;min-width:248px;
+            display:flex;flex-direction:column;gap:2px;padding:14px;
+            background:var(--nav-menu-glass);backdrop-filter:blur(20px) saturate(130%);
+            -webkit-backdrop-filter:blur(20px) saturate(130%);
+            border:1px solid rgba(255,255,255,.14);border-radius:5px;box-shadow:0 24px 60px rgba(0,0,0,.4);
+            opacity:0;visibility:hidden;transform:translateY(-10px);
+            transition:opacity .28s ease,transform .28s ease,visibility .28s}
+  .nav-menu.open{opacity:1;visibility:visible;transform:translateY(0)}
+  .nav-menu a{padding:13px 16px;font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;
+              color:rgba(255,255,255,.85);border-radius:3px;transition:background .2s,color .2s;
+              text-decoration:none;font-family:var(--nav-font)}
+  .nav-menu a:hover{background:rgba(255,255,255,.08);color:#fff}
+  .nav-menu a.menu-cta{margin-top:8px;background:var(--nav-accent);color:#fff;font-weight:600;text-align:center}
+  .nav-menu a.menu-cta:hover{background:var(--nav-accent-hover);color:#fff}
+  .nav.scrolled{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom-color:transparent}
+  .nav.scrolled .nav-links{display:none}
+  .nav.scrolled .nav-toggle{display:flex}
+  .nav.scrolled .nav-logo{padding:10px 16px;border-radius:4px;background:rgba(var(--primary-deep-rgb),.72);
+       backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .nav.scrolled .nav-logo .logo{height:28px;opacity:.9}
+  .nav.scrolled .nav-toggle{width:48px;height:48px;align-items:center;border-radius:50%;background:rgba(var(--primary-deep-rgb),.72);
+       backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .nav.scrolled .nav-toggle span{width:22px}
+  @media(max-width:940px){ .nav-links{display:none} .nav-toggle{display:flex} }
+
+  /* ---------- Layout ---------- */
+  .section{padding:clamp(64px,10vh,120px) var(--pad)}
+  .bg-white{background:var(--white)}
+  .bg-sand{background:var(--sand-lt)}
+  .wrap{max-width:1280px;margin:0 auto}
+  .bleed{margin-left:calc(-1*var(--pad));margin-right:calc(-1*var(--pad))}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start}
+
+  h1,h2,h3{font-family:var(--font-cormorant);font-weight:400;margin:0}
+  .h2{font-size:clamp(30px,3.6vw,46px);line-height:1.1;color:var(--primary)}
+  .lead{font-size:15.5px;color:var(--text);line-height:1.8;text-align:justify;text-align-last:left}
+  .em{font-style:italic}
+
+  /* Scroll-reveal: elements scale + fade in as they enter the viewport */
+  .reveal{opacity:0;transform:scale(.94) translateY(18px);
+       transition:opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+  @media(prefers-reduced-motion:reduce){ .reveal{opacity:1 !important;transform:none !important;transition:none !important} }
+
+  .btn{display:inline-block;padding:13px 26px;font-family:var(--font-body);font-size:11px;
+       font-weight:600;letter-spacing:.22em;text-transform:uppercase;text-decoration:none;
+       border-radius:1px;transition:transform .2s,opacity .2s,background .2s;border:none;cursor:pointer;
+       min-width:230px;text-align:center}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-cta{background:var(--primary);color:#fff}
+  .btn-cta:hover{background:var(--primary-dk)}
+  .btn-ghost{background:transparent;color:var(--primary);border:1px solid var(--primary)}
+  .btn-ghost:hover{background:rgba(var(--primary-rgb),.08)}
+
+  /* Side "Sign CA" tab */
+  .side-cta{position:fixed;left:0;top:50%;transform:translateY(-50%);z-index:150;
+       background:var(--primary);color:#fff;writing-mode:vertical-rl;text-orientation:sideways;
+       padding:22px 11px;font-family:var(--font-body);font-size:11px;font-weight:600;
+       letter-spacing:.2em;text-transform:uppercase;text-decoration:none;
+       border-radius:0 3px 3px 0;border-right:3px solid var(--accent);
+       transition:transform 3s cubic-bezier(.16,1,.3,1),background .2s;will-change:transform}
+  .side-cta.is-hidden{transform:translate(-100%,-50%);transition:transform .3s ease-in,background .2s}
+  .side-cta:hover{background:var(--primary-dk)}
+  @media(max-width:899.98px){.side-cta{display:none}}
+  @media(prefers-reduced-motion:reduce){.side-cta,.side-cta.is-hidden{transform:translateY(-50%);transition:background .2s}}
+
+  /* ---------- Hero ---------- */
+  .hero{position:relative;height:100vh;min-height:640px;overflow:hidden}
+  #hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;
+       filter:brightness(.92);will-change:transform}
+  .hero-shade{position:absolute;inset:0;
+       background:linear-gradient(to top, rgba(43,33,24,.78) 0%, rgba(43,33,24,.3) 26%, transparent 46%),
+                  linear-gradient(to left, rgba(43,33,24,.62) 0%, rgba(43,33,24,.34) 34%, transparent 58%)}
+  .hero-glass{padding:22px 30px;border-radius:6px;
+       background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);
+       backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);
+       box-shadow:0 24px 60px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.25)}
+  .hero-logo{position:absolute;top:140px;right:var(--pad)}
+  .hero-logo img{width:clamp(220px,19vw,280px);height:auto}
+  .hero-foot{position:absolute;bottom:0;left:0;right:0;padding:0 var(--pad) clamp(36px,5vh,64px);
+       display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .hero-foot span{font-size:13px;color:rgba(255,255,255,.88);letter-spacing:.08em}
+  .hero-foot .bar{width:1px;height:16px;background:var(--accent)}
+  .hero-foot .by{font-size:11px;letter-spacing:.22em;text-transform:uppercase}
+
+  /* ---------- Overview ---------- */
+  .ov-logo{width:clamp(220px,20vw,300px);height:auto}
+  .stats-card{display:flex;flex-direction:column}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1}
+  .stat-cell{padding:22px 26px;background:var(--sand-lt);border:1px solid var(--divider);
+       border-radius:2px;transition:transform .25s ease,box-shadow .25s ease;position:relative}
+  .stat-cell::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary);
+       opacity:0;transition:opacity .25s ease}
+  .stat-cell:hover{transform:scale(1.06);box-shadow:0 20px 50px rgba(43,33,24,.22);z-index:2;background:#fff}
+  .stat-cell:hover::before{opacity:1}
+  .stat-cell.full{grid-column:1 / -1}
+  .stat-value{font-size:19px;color:var(--primary);font-weight:500;line-height:1.4}
+  .stat-label{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--text);margin-top:7px}
+  #overview-photo{width:100%;height:240px;object-fit:cover;border-radius:2px;box-shadow:0 24px 70px rgba(43,33,24,.22);margin-top:36px}
+
+  /* ---------- Gallery ---------- */
+  .gallery-grid{display:grid;grid-template-columns:2fr 1fr 1fr;grid-auto-rows:300px;gap:3px}
+  .g-item{position:relative;overflow:hidden}
+  .g-item img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+  .g-item:hover img{transform:scale(1.04)}
+  .g-caption{position:absolute;left:0;right:0;bottom:0;padding:18px 20px;
+       background:linear-gradient(to top, rgba(var(--primary-deep-rgb),.78), transparent);
+       font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#fff;opacity:0;transition:opacity .3s}
+  .g-item:hover .g-caption{opacity:1}
+
+  /* ---------- Highlights ---------- */
+  .highlight-section h2{max-width:24ch}
+  .highlight-section h2::before{content:"";display:block;width:56px;height:3px;background:var(--accent);margin-bottom:22px}
+  .highlight-section h2.wide{max-width:none}
+  .lead + .lead{margin-top:20px}
+  .lead strong{font-weight:600}
+  .photo-frame{position:relative;border-radius:2px;overflow:hidden;box-shadow:0 24px 70px rgba(43,33,24,.22)}
+  .photo-frame img{width:100%;height:100%;object-fit:cover;display:block}
+  .zoomable{cursor:zoom-in;transition:box-shadow .5s}
+  .zoomable img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+  .zoomable:hover{box-shadow:0 30px 80px rgba(43,33,24,.32)}
+  .zoomable:hover img,.zoomable:focus-visible img{transform:scale(1.05)}
+  .zoomable:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .zoom-badge{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;z-index:3;
+    display:flex;align-items:center;justify-content:center;background:rgba(169,84,47,.9);color:#fff;
+    opacity:0;transform:scale(.8);transition:opacity .35s,transform .35s;pointer-events:none}
+  .zoomable:hover .zoom-badge,.zoomable:focus-visible .zoom-badge{opacity:1;transform:scale(1)}
+  .photo-label{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;
+       background:linear-gradient(to top, rgba(0,0,0,.7), transparent);
+       font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#fff;pointer-events:none}
+  .lightbox{position:fixed;inset:0;z-index:2000;background:rgba(30,23,17,0);backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0);
+    transition:background .45s,backdrop-filter .45s,-webkit-backdrop-filter .45s;cursor:zoom-out}
+  .lightbox.open{background:rgba(30,23,17,.84);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .lightbox img{position:fixed;object-fit:cover;border-radius:2px;box-shadow:0 40px 120px rgba(0,0,0,.5);
+    transition:left .5s cubic-bezier(.2,.8,.2,1),top .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1)}
+  .lightbox-cap{position:fixed;left:0;right:0;text-align:center;color:#fff;font-family:var(--font-body);font-size:13px;
+    letter-spacing:.14em;text-transform:uppercase;opacity:0;transition:opacity .35s .2s}
+  .lightbox-cap:before{content:"";display:block;width:32px;height:2px;background:var(--accent);margin:0 auto 10px}
+  .lightbox.open .lightbox-cap{opacity:1}
+  .lightbox-close{position:fixed;top:22px;right:26px;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.5);
+    background:rgba(255,255,255,.08);color:#fff;font-size:26px;line-height:1;cursor:pointer;opacity:0;transition:opacity .3s,background .3s}
+  .lightbox.open .lightbox-close{opacity:1}
+  .lightbox-close:hover{background:var(--primary)}
+
+  /* Two photos under full-width copy (equal rows) */
+  .vintage-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 400px;
+       grid-template-areas:"copy copy" "c b";column-gap:64px;row-gap:40px}
+  .vintage-grid .photo-frame{height:100%}
+  /* Copy + stacked photos */
+  .split-photos{display:flex;flex-direction:column;gap:24px}
+  .split-photos .photo-frame{height:280px}
+
+  /* Parallax band */
+  .band{position:relative;overflow:hidden;width:100%;height:clamp(320px,48vw,760px)}
+  .band img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%;display:block;will-change:transform}
+
+  /* Location */
+  .location-split{display:grid;grid-template-columns:1fr 1.1fr;column-gap:clamp(40px,5vw,64px);align-items:start;
+       max-width:1280px;margin:0 auto;padding:72px 0 0}
+  .location-split h2{grid-column:1 / -1;max-width:none !important;margin-bottom:36px}
+  .loc-photos{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .loc-card{position:relative;overflow:hidden;height:250px;border-radius:2px;cursor:zoom-in;
+       transition:transform .3s ease,box-shadow .3s ease}
+  .loc-card img{width:100%;height:100%;object-fit:cover;display:block;
+       filter:grayscale(1) contrast(1.05) brightness(.82);transition:transform .6s ease,filter .45s ease}
+  .loc-card .loc-overlay{position:absolute;inset:0;
+       background:linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.18) 42%, rgba(0,0,0,.18) 100%);transition:background .45s ease}
+  .loc-card .loc-title{position:absolute;left:18px;right:18px;bottom:14px;font-family:var(--font-cormorant);
+       font-size:21px;color:#fff;font-weight:500;line-height:1.2}
+  .loc-card .loc-title::after{content:"";display:block;width:28px;height:2px;background:var(--accent);margin-top:8px}
+  .loc-card:hover img,.loc-card:focus-visible img{filter:none;transform:scale(1.04)}
+  .loc-card:hover .loc-overlay,.loc-card:focus-visible .loc-overlay{background:linear-gradient(to top, rgba(0,0,0,.66) 0%, rgba(0,0,0,0) 45%)}
+  .loc-card:hover,.loc-card:focus-visible{z-index:2;box-shadow:0 22px 55px rgba(43,33,24,.35)}
+  .loc-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* Demand generator map */
+  .map-shell{display:grid;grid-template-columns:1fr 380px;min-height:640px;background:#fff;
+       border:1px solid var(--divider);box-shadow:0 24px 70px rgba(43,33,24,.18);border-radius:2px;overflow:hidden;margin:56px auto 0;max-width:1280px;position:relative}
+  #demand-map{width:100%;height:100%;min-height:640px;position:relative;background:#f2efe9}
+  .map-table-wrap{max-height:640px;overflow-y:auto;background:#fff;border-left:1px solid var(--divider)}
+  table.gen-table{width:100%;border-collapse:collapse;font-family:var(--font-body)}
+  table.gen-table thead th{position:sticky;top:0;z-index:1;background:var(--sand-lt);text-align:left;
+       font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text);font-weight:600;
+       padding:12px 16px;border-bottom:1px solid var(--divider)}
+  table.gen-table tbody td{padding:11px 16px;font-size:13px;color:var(--text);border-bottom:1px solid #efe8dd}
+  table.gen-table tbody tr{cursor:pointer;transition:background .15s}
+  table.gen-table tbody tr:hover{background:#f7f2ea}
+  table.gen-table tbody tr.active{background:rgba(var(--accent-rgb),.2)}
+  table.gen-table tbody tr.hotel-row td{font-weight:600;color:var(--primary-deep)}
+  .pin-badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+       border-radius:50%;background:var(--primary);color:#fff;font-size:10px;font-weight:500}
+  .pin-badge.hotel{background:var(--primary-deep);color:var(--accent);font-size:12px}
+  .reset-btn{position:absolute;top:10px;left:56px;z-index:1000;box-shadow:0 1px 5px rgba(0,0,0,.25);background:var(--primary);color:#fff;
+       border:none;padding:9px 16px;font-family:var(--font-body);font-size:10.5px;font-weight:600;
+       letter-spacing:.16em;text-transform:uppercase;cursor:pointer;border-radius:1px}
+  .reset-btn:hover{background:var(--primary-dk)}
+  .leaflet-popup-tip-container{display:none}
+  .leaflet-popup-content-wrapper{border-radius:3px;padding:0;overflow:hidden}
+  .leaflet-popup-content{margin:0;font-family:var(--font-body);color:var(--text);width:220px !important}
+  .pop-img{width:100%;height:120px;object-fit:cover;display:block}
+  .pop-name{padding:10px 14px 12px;font-family:var(--font-cormorant);font-size:18px;font-weight:500;color:var(--primary-deep);line-height:1.2;border-top:3px solid var(--accent)}
+  .num-pin{background:var(--primary);color:#fff;border-radius:50%;width:26px;height:26px;display:flex;
+       align-items:center;justify-content:center;font-size:11px;font-family:var(--font-body);
+       border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .hotel-pin{background:var(--primary-deep);color:var(--accent);border-radius:50%;width:38px;height:38px;display:flex;
+       align-items:center;justify-content:center;font-size:18px;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);
+       animation:pinPulse 2.4s ease-out infinite}
+  @keyframes pinPulse{0%{box-shadow:0 2px 8px rgba(0,0,0,.45),0 0 0 0 rgba(var(--accent-rgb),.55)}
+                      70%{box-shadow:0 2px 8px rgba(0,0,0,.45),0 0 0 16px rgba(var(--accent-rgb),0)}
+                      100%{box-shadow:0 2px 8px rgba(0,0,0,.45),0 0 0 0 rgba(var(--accent-rgb),0)}}
+
+  /* Stat callouts */
+  .stat-callout-row{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:40px 0 0}
+  .stat-callout-row.two{grid-template-columns:repeat(2,1fr)}
+  .stat-callout{background:var(--white);border-left:4px solid var(--primary);padding:28px 30px;
+       box-shadow:0 18px 50px rgba(43,33,24,.12);display:flex;flex-direction:column;gap:10px}
+  .bg-white .stat-callout{background:var(--sand-lt)}
+  .stat-callout-num{font-family:"Abril Fatface",Georgia,serif;font-weight:400;font-size:clamp(40px,4.4vw,58px);
+       line-height:1;color:var(--primary)}
+  .stat-callout-text{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--text)}
+  .market-photos{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;margin-top:40px}
+  .market-photos .photo-frame{height:380px}
+
+  /* CTA */
+  .cta-section{text-align:center}
+  .cta-section .h2{font-size:clamp(34px,4.5vw,54px)}
+  .cta-section .em{color:var(--text)}
+  .cta-buttons{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+
+  /* Footer */
+  .footer{background:var(--primary-deep);position:relative;overflow:hidden;color:#fff}
+  .footer-grid{display:grid;grid-template-columns:auto 1fr;gap:clamp(48px,8vw,120px);align-items:center}
+  .footer-logo{display:block;width:clamp(150px,14vw,210px);height:auto}
+  .footer-col-title{font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);font-weight:600;
+       padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.2);margin-bottom:20px}
+  .contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px 48px;margin-bottom:44px}
+  .contact-name{font-size:14px;font-weight:600;color:#fff}
+  .contact-title{font-size:13px;color:rgba(255,255,255,.65);margin-top:2px}
+  .contact-email{font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;margin-top:2px;display:inline-block;transition:color .2s}
+  .contact-email:hover{color:var(--accent)}
+  .footer-bottom{padding:14px;text-align:center;font-size:11.5px;color:rgba(255,255,255,.45)}
+
+  @media(max-width:900px){
+    .map-shell{grid-template-columns:1fr}
+    #demand-map{min-height:400px}
+    .map-table-wrap{max-height:400px;border-left:0;border-top:1px solid var(--divider)}
+    .location-split{grid-template-columns:1fr;padding:56px 0 0}
+    .loc-photos{margin-top:36px}
+    .stat-callout-row{grid-template-columns:1fr}
+  }
+  @media(max-width:760px){
+    .hero-logo{right:auto;left:50%;transform:translateX(-50%);top:120px;width:70%;max-width:280px}
+    .hero-logo img{width:100%}
+    .hero-foot .bar{display:none}
+    .hero-foot{gap:8px}
+    .two-col{grid-template-columns:1fr !important;gap:40px !important}
+    .gallery-grid{grid-template-columns:1fr !important;grid-auto-rows:260px !important}
+    .g-item{grid-area:auto !important}
+    .stats-grid{grid-template-columns:1fr}
+    .stat-cell{grid-column:1 / -1}
+    .vintage-grid{grid-template-columns:1fr;grid-template-rows:auto;grid-template-areas:"copy" "b" "c";row-gap:20px}
+    .vintage-grid .photo-frame{height:280px}
+    .market-photos{grid-template-columns:1fr}
+    .market-photos .photo-frame{height:280px}
+    .loc-photos{grid-template-columns:1fr}
+    .stat-callout-row.two{grid-template-columns:1fr}
+    .footer-grid{grid-template-columns:1fr}
+    .btn{min-width:0;width:100%}
+  }
+</style>
+</head>
+<body>
+
+  <!-- ================= GLASS NAV ================= -->
+  <nav class="nav" id="nav">
+    <a class="nav-logo" href="#top"><img class="logo" src="images/logos/hwe-logo-white.svg" alt="Hodges Ward Elliott"></a>
+    <div class="nav-links" id="navLinks">
+      <a href="#overview">Overview</a><a href="#gallery">Gallery</a><a href="#highlights">Highlights</a><a href="#location">Location</a><a href="#market">Market</a><a class="navcta" href="#contact">Sign CA</a>
+    </div>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="navMenu"><span></span><span></span><span></span></button>
+    <div class="nav-menu" id="navMenu">
+      <a href="#overview">Overview</a><a href="#gallery">Gallery</a><a href="#highlights">Highlights</a><a href="#location">Location</a><a href="#market">Market</a><a class="menu-cta" href="#contact">Sign CA</a>
+    </div>
+  </nav>
+  <a href="#contact" class="side-cta" aria-label="Sign CA: go to Access the Offering Memorandum">Sign CA</a>
+
+  <!-- ================= HERO ================= -->
+  <section id="top" class="hero">
+    <img id="hero-img" src="images/prop/hero.jpg" alt="The Meridian Hotel Miami Beach at Meridian Avenue and 5th Street">
+    <div class="hero-shade"></div>
+    <div class="hero-logo hero-glass">
+      <img src="images/logos/meridian-logo-white.svg" alt="The Meridian Hotel — Miami Beach">
+    </div>
+    <div class="hero-foot">
+      <span>418 Meridian Avenue, Miami Beach, Florida 33139</span>
+      <span class="bar"></span>
+      <span class="by">Offered by Hodges Ward Elliott</span>
+    </div>
+  </section>
+
+  <!-- ================= OVERVIEW ================= -->
+  <section class="section bg-white" id="overview">
+    <div class="wrap">
+      <img class="ov-logo" src="images/logos/meridian-logo.svg" alt="The Meridian Hotel Miami Beach">
+      <div class="two-col" style="margin-top:48px">
+        <div id="overview-copy-col">
+          <p class="lead">Hodges Ward Elliott is pleased to exclusively offer for sale the fee-simple interest in the 73-key Meridian Hotel Miami Beach located at 418 Meridian Avenue, Miami Beach, FL (the “Hotel” or “Property”). Miami Beach is one of the highest-performing lodging markets in the United States, drawing leisure, international, and convention travelers throughout the year.</p>
+          <p class="lead">Located at the corner of Meridian Avenue and 5th Street, on the northern edge of the South of Fifth (SoFi) neighborhood, the Property is a five-minute walk from the beach and less than 10 miles from Miami International Airport, with direct access to the mainland via the MacArthur Causeway.</p>
+          <p class="lead">The Hotel combines a 1925 Art Deco building with a ground-up building completed in 2016. Its 73 guestrooms average 290 square feet, and amenities include an outdoor pool, a popular neighborhood cocktail bar, and a lobby café. The Property is offered unencumbered by brand and management.</p>
+          <div style="margin-top:36px;display:flex;gap:16px;flex-wrap:wrap">
+            <!-- TODO: replace both CA hrefs with the RightSignature link + CA document for this deal -->
+            <a href="#contact" class="btn btn-cta">Sign CA Online</a>
+            <a href="#contact" class="btn btn-ghost">Download CA (DOCX)</a>
+          </div>
+          <img id="overview-photo" src="images/prop/exterior-006_2b218cfc.jpg" alt="The Meridian Hotel exterior on Meridian Avenue">
+        </div>
+        <div class="stats-card" id="overview-stats-card">
+          <div class="stats-grid">
+            <div class="stat-cell full"><div class="stat-value">The Meridian Hotel Miami Beach</div><div class="stat-label">Hotel</div></div>
+            <div class="stat-cell full"><div class="stat-value">418 Meridian Avenue,<br>Miami Beach, Florida 33139</div><div class="stat-label">Address</div></div>
+            <div class="stat-cell"><div class="stat-value">73</div><div class="stat-label">Rooms</div></div>
+            <div class="stat-cell"><div class="stat-value">290 SF</div><div class="stat-label">Average Room Size</div></div>
+            <div class="stat-cell"><div class="stat-value">Four</div><div class="stat-label">Floors</div></div>
+            <!-- NOTE: source doc reads "2016 – need to confirm this" -->
+            <div class="stat-cell"><div class="stat-value">2016</div><div class="stat-label">Year Renovated</div></div>
+            <div class="stat-cell full"><div class="stat-value">1925 (historic building)<br>2016 (new building)</div><div class="stat-label">Year Built</div></div>
+            <div class="stat-cell"><div class="stat-value">± 0.32 AC (14,000 SF)</div><div class="stat-label">Land Area</div></div>
+            <div class="stat-cell"><div class="stat-value">32,859 SF</div><div class="stat-label">Building Area</div></div>
+            <div class="stat-cell"><div class="stat-value">Minibar<br>Lobby Café</div><div class="stat-label">F&amp;B Outlets</div></div>
+            <div class="stat-cell"><div class="stat-value">$25.00 / Day</div><div class="stat-label">Parking</div></div>
+            <div class="stat-cell full"><div class="stat-value">Outdoor Pool · Jungle Spa · Bike Rentals</div><div class="stat-label">Amenities</div></div>
+            <div class="stat-cell"><div class="stat-value">Fee Simple</div><div class="stat-label">Interest</div></div>
+            <div class="stat-cell"><div class="stat-value">Unencumbered</div><div class="stat-label">Brand</div></div>
+            <div class="stat-cell"><div class="stat-value">Unencumbered</div><div class="stat-label">Management</div></div>
+            <div class="stat-cell"><div class="stat-value">Non-Union</div><div class="stat-label">Labor</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GALLERY ================= -->
+  <section class="section bg-white" id="gallery" style="padding-top:0;padding-bottom:0">
+    <div class="bleed gallery-grid">
+      <div class="g-item" style="grid-area:1 / 1 / span 2"><img src="images/prop/pool-004_7247ff5b.jpg" alt="Outdoor pool"><div class="g-caption">Outdoor Pool</div></div>
+      <div class="g-item" style="grid-area:1 / 2"><img src="images/prop/dining-003_d5f48659.jpg" alt="Cocktail bar"><div class="g-caption">Cocktail Bar</div></div>
+      <div class="g-item" style="grid-area:1 / 3"><img src="images/prop/rooms-002_5678a120.jpg" alt="Guestroom"><div class="g-caption">Guestroom</div></div>
+      <div class="g-item" style="grid-area:2 / 2"><img src="images/prop/common-areas-005_595116a1.jpg" alt="Lobby café"><div class="g-caption">Lobby Café</div></div>
+      <div class="g-item" style="grid-area:2 / 3"><img src="images/prop/rooms-038_7798aeae.jpg" alt="Guestroom"><div class="g-caption">Guestroom</div></div>
+      <div class="g-item" style="grid-area:3 / 1"><img src="images/prop/bathroom-020_613afee0.jpg" alt="Guest bathroom"><div class="g-caption">Bathroom</div></div>
+      <div class="g-item" style="grid-area:3 / 2 / auto / span 2"><img src="images/prop/rooms-035_cffbebc0.jpg" alt="Terrace"><div class="g-caption">Terrace</div></div>
+    </div>
+  </section>
+
+  <!-- ================= INVESTMENT HIGHLIGHTS ================= -->
+  <section class="section bg-sand" id="highlights">
+    <div class="wrap">
+      <h2 class="h2" style="font-size:clamp(40px,5.4vw,66px)">Investment Highlights</h2>
+    </div>
+  </section>
+
+  <!-- HIGHLIGHT: PRIME SOUTH OF FIFTH LOCATION (+ demand generator map) -->
+  <section class="highlight-section bg-white" id="location" style="padding:0 0 clamp(64px,10vh,120px)">
+    <div class="band"><img class="parallax-band" src="images/market/band-sofi.jpg" alt="Aerial view of South of Fifth and the Miami Beach Marina"></div>
+    <div style="padding:0 var(--pad)">
+      <div class="location-split">
+        <h2 class="h2">Prime South of Fifth Location Near Major Demand Generators</h2>
+        <div>
+          <p class="lead">The Hotel sits on the northern edge of South of Fifth, one of Miami Beach's most exclusive residential neighborhoods. Known for its luxury condominium towers and upscale dining, SoFi offers a quieter, more residential setting than the nightlife corridors of Ocean Drive and Collins Avenue, while remaining steps from South Beach's main attractions. The beach at Ocean Drive is a five-minute walk from the Property, and the 17-acre South Pointe Park is a 10-minute walk. Española Way, Lincoln Road, the Faena District, Wynwood, and the Miami Design District are all a short drive away, and 5th Street connects directly to Downtown Miami and Brickell via the MacArthur Causeway dramatically reducing the time it takes to get to and from downtown or the airport.</p>
+          <p class="lead">The 1.4-million-square-foot Miami Beach Convention Center, which hosted 143 events and more than 537,000 attendees in fiscal 2025, sits one mile from the Property. Miami Beach also hosts a year-round calendar of internationally recognized events, including Art Basel Miami Beach, the Miami International Boat Show, the South Beach Wine &amp; Food Festival, the Miami Open, Miami Music Week, and the Formula 1 Miami Grand Prix.</p>
+        </div>
+        <div class="loc-photos">
+          <div class="loc-card zoomable" data-label="South Pointe Park"><img src="images/market/south-of-fifth-miami_1974728070.jpg" alt="South Pointe Park and the beach"><div class="loc-overlay"></div><div class="loc-title">South Pointe Park</div></div>
+          <div class="loc-card zoomable" data-label="Miami Beach Convention Center"><img src="images/market/miami-beach-convention-center.jpg" alt="Miami Beach Convention Center"><div class="loc-overlay"></div><div class="loc-title">Miami Beach Convention Center</div></div>
+          <div class="loc-card zoomable" data-label="Española Way"><img src="images/market/espanola-way.jpg" alt="Española Way"><div class="loc-overlay"></div><div class="loc-title">Española Way</div></div>
+          <div class="loc-card zoomable" data-label="Lincoln Road"><img src="images/market/lincoln-road-miami.jpg" alt="Lincoln Road"><div class="loc-overlay"></div><div class="loc-title">Lincoln Road</div></div>
+        </div>
+      </div>
+
+      <!-- DEMAND GENERATOR MAP (OpenFreeMap · Positron) -->
+      <div class="map-shell" id="demand">
+        <div id="demand-map"></div>
+        <button class="reset-btn" id="reset-map" type="button">Reset Map</button>
+        <div class="map-table-wrap">
+          <table class="gen-table">
+            <thead><tr><th style="width:56px">#</th><th>Demand Generator</th></tr></thead>
+            <tbody id="gen-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HIGHLIGHT: UNENCUMBERED -->
+  <section class="section highlight-section bg-sand">
+    <div class="wrap">
+      <div class="vintage-grid">
+        <div style="grid-area:copy">
+          <h2 class="h2 wide">Unencumbered with Brand Conversion Optionality</h2>
+          <p class="lead" style="margin-top:28px">The Property is offered fee simple and unencumbered of brand and management, giving a new owner full flexibility to select its operator and positioning. A new owner may operate the Hotel as an independent boutique hotel, add it to an existing platform, or affiliate it with a soft brand. The Hotel has been evaluated for conversion to Series by Marriott, Marriott's upscale collection brand, which allows independent hotels to keep their own identity while joining Marriott's reservation and Marriott Bonvoy loyalty systems.</p>
+        </div>
+        <div class="photo-frame zoomable" style="grid-area:c"><img src="images/prop/rooms-021_f15fff60.jpg" alt="Guestroom"><div class="photo-label">Guestroom</div></div>
+        <div class="photo-frame zoomable" style="grid-area:b"><img src="images/prop/amenities-026_7b1392f5.jpg" alt="Guestroom terrace"><div class="photo-label">Terrace</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HIGHLIGHT: HIGH-QUALITY PHYSICAL ASSET -->
+  <section class="section highlight-section bg-white">
+    <div class="wrap">
+      <div class="vintage-grid">
+        <div style="grid-area:copy">
+          <h2 class="h2 wide">High-Quality Physical Asset</h2>
+          <p class="lead" style="margin-top:28px">Unlike many Art Deco properties in Miami Beach, most of the building at the Meridian dates to 2016 and the historic portions were entirely rebuilt. The effective age of the building from a mechanical, electrical, plumbing and structural perspective is approximately ten years. Furthermore the Meridian is differentiated from the older Art Deco inventory by having normal size bathrooms in line with the room product. The 40-year certification inspection has been completed.</p>
+        </div>
+        <div class="photo-frame zoomable" style="grid-area:c"><img src="images/prop/exterior-013_d3acd18f.jpg" alt="The Meridian Hotel entrance"><div class="photo-label">The Meridian Hotel</div></div>
+        <div class="photo-frame zoomable" style="grid-area:b"><img src="images/prop/bathroom-007_258ce992.jpg" alt="Guest bathroom"><div class="photo-label">Bathroom</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HIGHLIGHT: STRONGEST HOTEL MARKETS -->
+  <section class="section highlight-section bg-sand" id="market">
+    <div class="wrap">
+      <h2 class="h2 wide">One of the Strongest Hotel Markets in the U.S.</h2>
+      <div style="margin-top:28px">
+        <p class="lead">Miami Beach is one of the top-performing lodging markets in the country and the largest submarket in Miami, with approximately 23,300 hotel rooms. For the twelve months ending October 2026, Miami Beach hotels achieved occupancy of 69.9%, ADR of $322, and RevPAR of $225, a 9.8% increase over the prior year driven by an 11.9% gain in ADR. Trailing twelve-month RevPAR is approximately 25% above 2019 levels, and the market recovered from both the 2009 recession and the pandemic well ahead of the broader U.S.</p>
+        <p class="lead">Greater Miami and Miami Beach welcomed a record 28.3 million visitors in 2025, who spent $22.7 billion. Visitation has historically been split roughly evenly between domestic and international travelers. Latin America, Miami’s largest international source market, travels most heavily from June to September, which helps offset the softer U.S. summer season.</p>
+      </div>
+      <div class="stat-callout-row">
+        <div class="stat-callout"><div class="stat-callout-num" data-count="69.9" data-suffix="%" data-dec="1">69.9%</div><div class="stat-callout-text">Occupancy</div></div>
+        <div class="stat-callout"><div class="stat-callout-num" data-count="322" data-prefix="$">$322</div><div class="stat-callout-text">ADR</div></div>
+        <div class="stat-callout"><div class="stat-callout-num" data-count="225" data-prefix="$">$225</div><div class="stat-callout-text">RevPAR</div></div>
+      </div>
+      <div class="market-photos">
+        <div class="photo-frame zoomable"><img src="images/market/south-of-fifth-miami_1015636755.jpg" alt="South Beach"><div class="photo-label">South Beach</div></div>
+        <div class="photo-frame zoomable"><img src="images/market/miami_238526852.jpg" alt="Miami skyline"><div class="photo-label">Miami</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HIGHLIGHT: GLOBAL GATEWAY -->
+  <section class="highlight-section bg-white" id="gateway" style="padding:0 0 clamp(64px,10vh,120px)">
+    <div class="band"><img class="parallax-band" src="images/market/band-port.jpg" alt="Aerial view of PortMiami and Downtown Miami"></div>
+    <div style="padding:0 var(--pad)">
+      <div class="wrap" style="padding-top:72px">
+        <h2 class="h2 wide">Global Gateway: Miami International Airport and PortMiami</h2>
+        <div class="two-col" style="margin-top:28px">
+          <p class="lead" style="margin:0">Miami International Airport is a short drive from the Property via the MacArthur Causeway. MIA ranks second in the U.S. for international passenger traffic and, as an American Airlines hub, offers nonstop service to more than 185 destinations on 94 carriers, with more flights to Latin America and the Caribbean than any other U.S. airport. The airport served 55.3 million passengers in 2025 and is undertaking a $9 billion capital improvement program to accommodate 77 million passengers by 2040.</p>
+          <p class="lead" style="margin:0">PortMiami, the world’s busiest cruise port, welcomed 10 million cruise passengers two weeks before the end of fiscal 2026, a 17% year-over-year increase. Miami-Dade County is also home to the headquarters of Carnival, Royal Caribbean, and Norwegian Cruise Line.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HIGHLIGHT: HIGH BARRIERS TO ENTRY -->
+  <section class="section highlight-section bg-sand">
+    <div class="wrap">
+      <div class="two-col">
+        <div>
+          <h2 class="h2">High Barriers to Entry</h2>
+          <p class="lead" style="margin-top:28px">Strict historic preservation rules in South of Fifth and the surrounding Art Deco districts make new hotel development in the neighborhood very difficult, and the City of Miami Beach has focused on limiting new hotel development. As a result, most growth in the market comes from repositioning existing hotels rather than new construction.</p>
+        </div>
+        <div class="photo-frame zoomable" style="height:400px"><img src="images/market/south-of-fifth-miami_315722745.jpg" alt="South of Fifth streetscape"><div class="photo-label">South of Fifth</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CTA ================= -->
+  <section class="section cta-section bg-white" id="contact">
+    <div class="wrap">
+      <h2 class="h2">Access the<br><span class="em">Offering Memorandum</span></h2>
+      <div class="cta-buttons">
+        <!-- TODO: replace both CA hrefs with the RightSignature link + CA document for this deal -->
+        <a href="#" class="btn btn-cta">Sign CA Online</a>
+        <a href="#" class="btn btn-ghost">Download CA (DOCX)</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="footer section" style="padding-bottom:0">
+    <div class="wrap">
+      <div class="footer-grid">
+        <img class="footer-logo" src="images/logos/hwe-logo-white.svg" alt="Hodges Ward Elliott">
+        <div>
+          <div class="footer-col-title">Deal Team</div>
+          <div class="contact-grid">
+            <div><div class="contact-name">Rudy Reudelhuber</div><div class="contact-title">Executive Managing Director</div><a class="contact-email" href="mailto:rreudelhuber@hodgeswardelliott.com">rreudelhuber@hodgeswardelliott.com</a></div>
+            <div><div class="contact-name">Celina Nowicki</div><div class="contact-title">Associate</div><a class="contact-email" href="mailto:cnowicki@hodgeswardelliott.com">cnowicki@hodgeswardelliott.com</a></div>
+          </div>
+          <div class="footer-col-title">Financing Contacts</div>
+          <div class="contact-grid" style="margin-bottom:0">
+            <div><div class="contact-name">Michael Britvan</div><div class="contact-title">Managing Director</div><a class="contact-email" href="mailto:mbritvan@hodgeswardelliott.com">mbritvan@hodgeswardelliott.com</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom bleed" style="margin-top:36px;padding-top:40px">&copy; 2026 Hodges Ward Elliott</div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+
+  <!-- ================= NAV ================= -->
+  <script>
+  (function(){
+    var nav=document.getElementById('nav'),t=document.getElementById('navToggle'),m=document.getElementById('navMenu');
+    function close(){m.classList.remove('open');t.classList.remove('open');t.setAttribute('aria-expanded','false');}
+    t.addEventListener('click',function(e){e.stopPropagation();var o=!m.classList.contains('open');
+      m.classList.toggle('open',o);t.classList.toggle('open',o);t.setAttribute('aria-expanded',o?'true':'false');});
+    m.addEventListener('click',function(e){if(e.target.tagName==='A')close();});
+    document.addEventListener('click',function(e){if(!nav.contains(e.target))close();});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+    function onScroll(){var s=window.scrollY>60;nav.classList.toggle('scrolled',s);if(!s&&window.innerWidth>940)close();}
+    window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  })();
+  </script>
+
+  <!-- ================= PAGE BEHAVIOUR ================= -->
+  <script>
+  (function(){
+    var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* ---- Overview: size the photo so the copy column ends level with the stats card ---- */
+    function syncOverview(){
+      var card=document.getElementById("overview-stats-card"),col=document.getElementById("overview-copy-col"),img=document.getElementById("overview-photo");
+      if(!card||!col||!img)return;
+      card.style.minHeight="";
+      if(window.innerWidth<=760){img.style.height="260px";return;}
+      img.style.height="0px";var base=col.offsetHeight;
+      var target=card.offsetHeight-base;img.style.height=Math.max(target,220)+"px";
+      if(col.offsetHeight>card.offsetHeight)card.style.minHeight=col.offsetHeight+"px";
+    }
+    window.addEventListener("load",syncOverview);window.addEventListener("resize",syncOverview);
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(syncOverview);
+    syncOverview();
+
+    /* ---- Hero parallax (35% of scroll speed) ---- */
+    var hero=document.getElementById("top"),heroImg=document.getElementById("hero-img"),hTick=false;
+    function heroPar(){var r=hero.getBoundingClientRect();if(r.bottom>0)heroImg.style.transform="translateY("+(Math.max(0,-r.top)*0.35)+"px)";hTick=false;}
+    if(!reduce){window.addEventListener("scroll",function(){if(!hTick){requestAnimationFrame(heroPar);hTick=true;}},{passive:true});heroPar();}
+
+    /* ---- Photo bands: parallax at 24% of scroll speed; image oversized by max travel ---- */
+    var bands=[].slice.call(document.querySelectorAll(".parallax-band")),RATE=0.24,bTick=false;
+    function sizeBands(){bands.forEach(function(img){var b=img.parentNode,pad=Math.ceil(RATE*(window.innerHeight+b.offsetHeight)/2)+2;
+      img.style.top=-pad+"px";img.style.height="calc(100% + "+(pad*2)+"px)";});}
+    function updBands(){bands.forEach(function(img){var r=img.parentNode.getBoundingClientRect();
+      if(r.bottom>0&&r.top<window.innerHeight){var off=((r.top+r.height/2)-window.innerHeight/2)*-RATE;img.style.transform="translate3d(0,"+off.toFixed(1)+"px,0)";}});bTick=false;}
+    if(!reduce&&bands.length){window.addEventListener("scroll",function(){if(!bTick){requestAnimationFrame(updBands);bTick=true;}},{passive:true});
+      window.addEventListener("resize",function(){sizeBands();updBands();});sizeBands();updBands();}
+
+    /* ---- Side "Sign CA" tab: slides away while scrolling, returns 2s after ---- */
+    var tab=document.querySelector(".side-cta"),ctaTarget=document.getElementById("contact"),timer=null,ready=false;
+    function arm(){ready=true;}
+    window.addEventListener("load",function(){setTimeout(arm,1200);});
+    ["wheel","touchstart","keydown","pointerdown"].forEach(function(ev){window.addEventListener(ev,arm,{passive:true,once:true});});
+    window.addEventListener("scroll",function(){if(reduce||!ready||document.activeElement===tab)return;
+      tab.classList.add("is-hidden");clearTimeout(timer);timer=setTimeout(function(){tab.classList.remove("is-hidden");},2000);},{passive:true});
+    tab.addEventListener("click",function(e){e.preventDefault();ctaTarget.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});});
+
+    /* ---- Count-up on stat callouts ---- */
+    var nums=document.querySelectorAll("[data-count]");
+    if(!reduce&&"IntersectionObserver" in window){
+      var cio=new IntersectionObserver(function(es){es.forEach(function(en){if(!en.isIntersecting)return;cio.unobserve(en.target);
+        var el=en.target,to=parseFloat(el.dataset.count),dec=parseInt(el.dataset.dec||"0",10),pre=el.dataset.prefix||"",suf=el.dataset.suffix||"",t0=null;
+        function step(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/1400),e=1-Math.pow(1-p,3);el.textContent=pre+(to*e).toFixed(dec)+suf;if(p<1)requestAnimationFrame(step);}
+        requestAnimationFrame(step);});},{threshold:.4});
+      nums.forEach(function(n){cio.observe(n);});
+    }
+  })();
+  </script>
+
+  <!-- ================= DEMAND GENERATOR MAP ================= -->
+  <script>
+  (function(){
+    var HOTEL={name:"The Meridian Hotel Miami Beach",lat:25.77400,lng:-80.13628,img:"images/prop/exterior-019_a1460f02.jpg"};
+    var GENERATORS=[
+      {name:"The Beach at Ocean Drive",lat:25.77830,lng:-80.13005,img:"images/market/south-of-fifth-miami_1015636755.jpg"},
+      {name:"South Pointe Park",lat:25.76550,lng:-80.13380,img:"images/market/south-of-fifth-miami_756830148.jpg"},
+      {name:"Española Way",lat:25.78660,lng:-80.13170,img:"images/market/espanola-way.jpg"},
+      {name:"Lincoln Road",lat:25.79070,lng:-80.13930,img:"images/market/lincoln-road-miami.jpg"},
+      {name:"The Fillmore Miami Beach",lat:25.79360,lng:-80.13200,img:"images/market/the-fillmore.jpg"},
+      {name:"Miami Beach Convention Center",lat:25.79530,lng:-80.13400,img:"images/market/miami-beach-convention-center.jpg"},
+      {name:"Faena District",lat:25.80780,lng:-80.12250,img:""},
+      {name:"Mount Sinai Medical Center",lat:25.81370,lng:-80.14030,img:"images/market/mount-sinai-medical-center.jpg"},
+      {name:"PortMiami",lat:25.77650,lng:-80.17300,img:"images/market/port-miami.jpg"},
+      {name:"Bayfront Park",lat:25.77530,lng:-80.18580,img:"images/market/bayfront-park.jpg"},
+      {name:"Kaseya Center",lat:25.78140,lng:-80.18700,img:""},
+      {name:"Brickell City Centre",lat:25.76690,lng:-80.19330,img:"images/market/brckell-city-centre.jpg"},
+      {name:"Wynwood Walls",lat:25.80110,lng:-80.19930,img:"images/market/wynwood-walls.jpg"},
+      {name:"Miami Design District",lat:25.81300,lng:-80.19250,img:"images/market/miami-design-district.jpg"},
+      {name:"Miami International Airport",lat:25.79590,lng:-80.28700,img:""},
+      {name:"Hard Rock Stadium",lat:25.95800,lng:-80.23890,img:"images/market/hard-rock-stadium-miami.jpg"}
+    ];
+    function pop(g){return (g.img?'<img class="pop-img" src="'+g.img+'" alt="">':'')+'<div class="pop-name">'+g.name+'</div>';}
+
+    var tbody=document.getElementById("gen-tbody");
+    var hr=document.createElement("tr");hr.className="hotel-row";hr.dataset.index="h";
+    hr.innerHTML='<td><span class="pin-badge hotel">&#10022;</span></td><td>'+HOTEL.name+'</td>';tbody.appendChild(hr);
+    GENERATORS.forEach(function(g,i){var tr=document.createElement("tr");tr.dataset.index=i;
+      tr.innerHTML='<td><span class="pin-badge">'+(i+1)+'</span></td><td>'+g.name+'</td>';tbody.appendChild(tr);});
+
+    var el=document.getElementById("demand-map");
+    if(typeof L==="undefined"){el.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;min-height:400px;font-size:13px;color:#5A4A3C">Map unavailable in this preview.</div>';return;}
+
+    var map=L.map(el,{scrollWheelZoom:false,zoomSnap:0.25});
+    var all=[[HOTEL.lat,HOTEL.lng]].concat(GENERATORS.map(function(g){return[g.lat,g.lng];}));
+    var home=L.latLngBounds(all).pad(0.06);
+    map.fitBounds(home);
+    var attr='&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+    if(L.maplibreGL&&window.maplibregl){L.maplibreGL({style:"https://tiles.openfreemap.org/styles/positron",attribution:attr}).addTo(map);}
+    else{L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap &copy; CARTO"}).addTo(map);}
+    setTimeout(function(){map.invalidateSize();map.fitBounds(home);},200);
+
+    var rows=tbody.querySelectorAll("tr");
+    function activate(key){rows.forEach(function(r){r.classList.toggle("active",r.dataset.index===String(key));});
+      var row=tbody.querySelector('tr[data-index="'+key+'"]');if(row)row.scrollIntoView({block:"nearest"});}
+
+    var hotelM=L.marker([HOTEL.lat,HOTEL.lng],{icon:L.divIcon({className:"",html:'<div class="hotel-pin">&#10022;</div>',iconSize:[38,38],iconAnchor:[19,19]}),zIndexOffset:1000})
+      .addTo(map).bindPopup(pop(HOTEL),{maxWidth:220,minWidth:220});
+    hotelM.on("click",function(){activate("h");});
+    var markers=GENERATORS.map(function(g,i){
+      var m=L.marker([g.lat,g.lng],{icon:L.divIcon({className:"",html:'<div class="num-pin">'+(i+1)+'</div>',iconSize:[26,26],iconAnchor:[13,13]})})
+        .addTo(map).bindPopup(pop(g),{maxWidth:220,minWidth:220});
+      m.on("click",function(){activate(i);});return m;});
+
+    rows.forEach(function(row){row.addEventListener("click",function(){
+      var k=row.dataset.index;activate(k);
+      if(k==="h"){map.flyTo([HOTEL.lat,HOTEL.lng],16);hotelM.openPopup();}
+      else{var i=parseInt(k,10);map.flyTo([GENERATORS[i].lat,GENERATORS[i].lng],15);markers[i].openPopup();}
+    });});
+    document.getElementById("reset-map").addEventListener("click",function(){
+      rows.forEach(function(r){r.classList.remove("active");});map.closePopup();map.flyToBounds(home);});
+  })();
+  </script>
+
+  <!-- ================= LIGHTBOX ================= -->
+  <script>
+  (function(){
+    var frames=document.querySelectorAll(".zoomable");if(!frames.length)return;
+    var reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var icon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+    var box=null,src=null,lastFocus=null;
+    function rectOf(el){var r=el.getBoundingClientRect();return{left:r.left,top:r.top,width:r.width,height:r.height};}
+    function place(img,r){img.style.left=r.left+"px";img.style.top=r.top+"px";img.style.width=r.width+"px";img.style.height=r.height+"px";}
+    function target(img){var nw=img.naturalWidth||16,nh=img.naturalHeight||10,capH=54,maxW=window.innerWidth*.9,maxH=window.innerHeight*.86-capH;
+      var k=Math.min(maxW/nw,maxH/nh),w=nw*k,h=nh*k;return{left:(window.innerWidth-w)/2,top:(window.innerHeight-h-capH)/2,width:w,height:h};}
+    function open(frame){
+      if(box)return;src=frame;lastFocus=document.activeElement;
+      var orig=frame.querySelector("img"),label=frame.querySelector(".photo-label,.loc-title");
+      box=document.createElement("div");box.className="lightbox";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label",orig.alt);
+      var img=new Image();img.src=orig.currentSrc||orig.src;img.alt=orig.alt;img.style.objectPosition=getComputedStyle(orig).objectPosition;
+      var cap=document.createElement("div");cap.className="lightbox-cap";cap.textContent=label?label.textContent:orig.alt;
+      var btn=document.createElement("button");btn.className="lightbox-close";btn.type="button";btn.setAttribute("aria-label","Close");btn.innerHTML="&times;";
+      box.appendChild(img);box.appendChild(cap);box.appendChild(btn);
+      place(img,rectOf(orig));img.style.transition="none";document.body.appendChild(box);
+      frame.style.visibility="hidden";document.documentElement.style.overflow="hidden";
+      function go(){img.offsetWidth;img.style.transition=reduce?"none":"";var t=target(img);place(img,t);img.style.objectPosition="50% 50%";
+        cap.style.top=(t.top+t.height+18)+"px";box.classList.add("open");btn.focus();}
+      if(img.complete)requestAnimationFrame(go);else img.onload=function(){requestAnimationFrame(go);};
+      box.addEventListener("click",close);
+    }
+    function close(){
+      if(!box)return;var b=box,f=src,img=b.querySelector("img"),orig=f.querySelector("img");box=null;
+      b.classList.remove("open");img.style.objectPosition=getComputedStyle(orig).objectPosition;place(img,rectOf(orig));
+      setTimeout(function(){f.style.visibility="";b.remove();document.documentElement.style.overflow="";if(lastFocus)lastFocus.focus({preventScroll:true});},reduce?0:500);
+    }
+    Array.prototype.forEach.call(frames,function(f){
+      f.setAttribute("tabindex","0");f.setAttribute("role","button");f.setAttribute("aria-label","Enlarge photo: "+f.querySelector("img").alt);
+      if(!f.classList.contains("loc-card"))f.insertAdjacentHTML("beforeend",'<span class="zoom-badge" aria-hidden="true">'+icon+"</span>");
+      f.addEventListener("click",function(){open(f);});
+      f.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();open(f);}});
+    });
+    document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});
+  })();
+  </script>
+
+  <!-- ================= SCROLL REVEAL ================= -->
+  <script>
+  (function(){
+    var SEL=".h2, .lead, .stats-card, .g-item, .photo-frame, #overview-photo, .loc-photos, .stat-callout, .map-shell, .cta-buttons, .footer-grid, .ov-logo";
+    var els=[].slice.call(document.querySelectorAll(SEL)).filter(function(el){return !el.closest("#top")&&!el.closest(".nav");});
+    var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(reduce||!("IntersectionObserver" in window))return;
+    els.forEach(function(el){el.classList.add("reveal");var p=el.parentElement;
+      if(p&&(p.classList.contains("gallery-grid")||p.classList.contains("stat-callout-row")||p.classList.contains("market-photos"))){
+        el.style.transitionDelay=([].indexOf.call(p.children,el)*70)+"ms";}});
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target);}});},
+      {rootMargin:"0px 0px -8% 0px",threshold:0.08});
+    els.forEach(function(el){io.observe(el);});
+  })();
+  </script>
+</body>
+</html>
