@@ -293,6 +293,13 @@
   .stat-callout-text{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--text)}
   .market-photos{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;margin-top:40px}
   .market-photos .photo-frame{height:380px}
+  .gateway-copy{display:grid;gap:22px}
+  .gateway-photos{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:48px}
+  .gateway-photos .photo-frame{height:420px}
+  .logo-badge{position:absolute;left:20px;bottom:20px;background:rgba(250,249,245,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:2px;padding:14px 18px;box-shadow:0 10px 30px rgba(43,33,24,.18);display:flex;align-items:center;pointer-events:none}
+  .photo-frame .logo-badge img{width:auto;height:56px;max-width:180px;object-fit:contain}
+  .photo-frame .logo-badge.tall img{height:80px;padding:0}
+  .photo-frame .logo-badge.tall{padding:8px 14px}
 
   /* CTA */
   .cta-section{text-align:center}
@@ -335,6 +342,10 @@
     .vintage-grid .photo-frame{height:280px}
     .market-photos{grid-template-columns:1fr}
     .market-photos .photo-frame{height:280px}
+    .gateway-photos{grid-template-columns:1fr}
+    .gateway-photos .photo-frame{height:280px}
+    .photo-frame .logo-badge img{height:44px}
+    .photo-frame .logo-badge.tall img{height:62px}
     .loc-photos{grid-template-columns:1fr}
     .stat-callout-row.two{grid-template-columns:1fr}
     .footer-grid{grid-template-columns:1fr}
@@ -517,9 +528,13 @@
     <div style="padding:0 var(--pad)">
       <div class="wrap" style="padding-top:72px">
         <h2 class="h2 wide">Global Gateway: Miami International Airport and PortMiami</h2>
-        <div class="two-col" style="margin-top:28px">
+        <div class="gateway-copy" style="margin-top:28px">
           <p class="lead" style="margin:0">Miami International Airport is a short drive from the Property via the MacArthur Causeway. MIA ranks second in the U.S. for international passenger traffic and, as an American Airlines hub, offers nonstop service to 164 destinations on 92 airlines, with more flights to Latin America and the Caribbean than any other U.S. airport. The airport served 55.3 million passengers in 2025 and is undertaking a $14 billion capital improvement program to accommodate 77 million passengers by 2040.</p>
           <p class="lead" style="margin:0">PortMiami, one of the world’s busiest cruise port, welcomed 10 million cruise passengers two weeks before the end of fiscal 2026, a 17% year-over-year increase. Miami-Dade County is also home to the headquarters of Carnival, Royal Caribbean, and Norwegian Cruise Line.</p>
+        </div>
+        <div class="gateway-photos">
+          <div class="photo-frame zoomable"><img src="images/market/mia.jpg" alt="Miami International Airport"><div class="logo-badge"><img src="images/logos/mia-logo.svg" alt="Miami International Airport logo"></div></div>
+          <div class="photo-frame zoomable"><img src="images/market/portmiami.jpg" alt="PortMiami"><div class="logo-badge tall"><img src="images/logos/portmiami-logo.svg" alt="PortMiami logo"></div></div>
         </div>
       </div>
     </div>
@@ -753,7 +768,7 @@
   <!-- ================= SCROLL REVEAL ================= -->
   <script>
   (function(){
-    var SEL=".h2, .lead, .stats-card, .g-item, .photo-frame, #overview-photo, .loc-photos, .stat-callout, .map-shell, .cta-buttons, .footer-grid, .ov-logo";
+    var SEL=".h2, .lead, .stats-card, .g-item, .photo-frame, #overview-photo, .loc-photos, .gateway-photos, .stat-callout, .map-shell, .cta-buttons, .footer-grid, .ov-logo";
     var els=[].slice.call(document.querySelectorAll(SEL)).filter(function(el){return !el.closest("#top")&&!el.closest(".nav");});
     var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if(reduce||!("IntersectionObserver" in window))return;
